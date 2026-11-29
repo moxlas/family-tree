@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import api from '../api';
 import {
+  GENERATION_ROW_HEIGHT,
   generationViewportHeight,
   generationWindowStart,
   visibleGenerationCount,
@@ -49,6 +50,9 @@ export default function PublicTreePage({ token }) {
   );
   const zoomRef = useRef(zoom);
   const [generationDepth, setGenerationDepth] = useState('auto');
+  const [measuredRowHeight, setMeasuredRowHeight] = useState(
+    GENERATION_ROW_HEIGHT
+  );
   const [centreSignal, setCentreSignal] = useState(0);
   const [bloodlineOnly, setBloodlineOnly] = useState(false);
   const [showFormerSpouses, setShowFormerSpouses] = useState(true);
@@ -70,6 +74,16 @@ export default function PublicTreePage({ token }) {
     if (value == null) return;
     zoomRef.current = value;
     setZoom(value);
+  }, []);
+
+  const handleRowHeights = useCallback((heights) => {
+    const tallest = Math.max(
+      GENERATION_ROW_HEIGHT,
+      ...Object.values(heights || {})
+    );
+    setMeasuredRowHeight((current) =>
+      Math.abs(current - tallest) < 0.5 ? current : tallest
+    );
   }, []);
 
   useEffect(() => {
@@ -139,7 +153,10 @@ export default function PublicTreePage({ token }) {
     () => visibleGenerationCount(generationDepth, zoom),
     [generationDepth, zoom]
   );
-  const viewportHeight = generationViewportHeight(visibleGenerations);
+  const viewportHeight = generationViewportHeight(
+    visibleGenerations,
+    measuredRowHeight
+  );
 
   const bloodlinePeople = useMemo(() => {
     if (!homePersonId) return people;
@@ -532,6 +549,7 @@ export default function PublicTreePage({ token }) {
                   focusId=""
                   homePersonId={homePersonId}
                   onToggleChildren={toggleChildren}
+                  onRowHeights={handleRowHeights}
                   onView={(person) => setDetailsPerson(person)}
                   pedigreePersonId={homePersonId}
                   people={bloodlinePeople}
@@ -548,6 +566,7 @@ export default function PublicTreePage({ token }) {
                   homePersonId={homePersonId}
                   onFocus={(person) => setFocusId(String(person.id))}
                   onToggleChildren={toggleChildren}
+                  onRowHeights={handleRowHeights}
                   onView={(person) => setDetailsPerson(person)}
                   pedigreePersonId={focusId ? '' : homePersonId}
                   people={view.people}

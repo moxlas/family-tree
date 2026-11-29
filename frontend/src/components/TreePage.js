@@ -9,6 +9,7 @@ import { cardWidthFor } from '../accessibility';
 import api from '../api';
 import { buildGedcom } from '../gedcom';
 import {
+  GENERATION_ROW_HEIGHT,
   generationViewportHeight,
   generationWindowStart,
   visibleGenerationCount,
@@ -103,6 +104,9 @@ export default function TreePage({
       return 'auto';
     }
   });
+  const [measuredRowHeight, setMeasuredRowHeight] = useState(
+    GENERATION_ROW_HEIGHT
+  );
   const [centreSignal, setCentreSignal] = useState(0);
   const [centreOverride, setCentreOverride] = useState('');
   const centreOverrideDoneRef = useRef('');
@@ -141,6 +145,16 @@ export default function TreePage({
     scrollTop: 0,
   });
   const suppressClickRef = useRef(false);
+
+  const handleRowHeights = useCallback((heights) => {
+    const tallest = Math.max(
+      GENERATION_ROW_HEIGHT,
+      ...Object.values(heights || {})
+    );
+    setMeasuredRowHeight((current) =>
+      Math.abs(current - tallest) < 0.5 ? current : tallest
+    );
+  }, []);
 
   const resetCentreOverride = useCallback(() => {
     centreOverrideDoneRef.current = '';
@@ -307,7 +321,10 @@ export default function TreePage({
     () => visibleGenerationCount(generationDepth, zoom),
     [generationDepth, zoom]
   );
-  const viewportHeight = generationViewportHeight(visibleGenerations);
+  const viewportHeight = generationViewportHeight(
+    visibleGenerations,
+    measuredRowHeight
+  );
 
   const bloodlinePeople = useMemo(() => {
     if (!homePersonId) return people;
@@ -1304,6 +1321,7 @@ export default function TreePage({
                   onAddSpouse={(person) => openAddSpouse(person)}
                   onDelete={requestDeletePerson}
                   onEdit={openEdit}
+                  onRowHeights={handleRowHeights}
                   onView={(person) => setDetailsPerson(person)}
                   people={bloodlinePeople}
                   suppressClickRef={suppressClickRef}
@@ -1328,6 +1346,7 @@ export default function TreePage({
                   onEdit={openEdit}
                   onFocus={(person) => focusPerson(String(person.id))}
                   onToggleChildren={toggleChildren}
+                  onRowHeights={handleRowHeights}
                   onView={(person) => setDetailsPerson(person)}
                   people={view.people}
                   suppressClickRef={suppressClickRef}

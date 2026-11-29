@@ -9,7 +9,7 @@ const TREE_SCROLL_PADDING = 34;
 // Native scrollbars and fractional zoom can shave a few pixels off the
 // viewport. Keep this below the 92px row gap so the next generation still
 // does not peek into the selected window.
-const TREE_VIEWPORT_SLACK = 24;
+const TREE_VIEWPORT_SLACK = 32;
 
 export function visibleGenerationCount(generationDepth, zoom) {
   if (generationDepth !== 'auto') {
@@ -23,11 +23,14 @@ export function visibleGenerationCount(generationDepth, zoom) {
   return 0;
 }
 
-export function generationViewportHeight(count) {
+export function generationViewportHeight(
+  count,
+  rowHeight = GENERATION_ROW_HEIGHT
+) {
   if (!count || count <= 0) return undefined;
   return (
     TREE_TOP_PADDING +
-    count * GENERATION_ROW_HEIGHT +
+    count * Math.max(GENERATION_ROW_HEIGHT, rowHeight || 0) +
     (count - 1) * GENERATION_ROW_GAP +
     TREE_SCROLL_PADDING +
     TREE_VIEWPORT_SLACK

@@ -1884,6 +1884,7 @@ export default function SpouseTreeComponent({
   onDelete,
   onEdit,
   onFocus,
+  onRowHeights,
   onToggleChildren,
   onView,
   pedigreePersonId = '',
@@ -1926,6 +1927,10 @@ export default function SpouseTreeComponent({
   const [selectedPersonId, setSelectedPersonId] = useState('');
   const [rowHeights, setRowHeights] = useState({});
   const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    if (onRowHeights) onRowHeights(rowHeights);
+  }, [onRowHeights, rowHeights]);
 
   const setHeartRef = useCallback((key, node) => {
     if (node) heartRefs.current.set(key, node);

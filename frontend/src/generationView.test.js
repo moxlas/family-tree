@@ -26,9 +26,13 @@ describe('visibleGenerationCount', () => {
 
 describe('generationViewportHeight', () => {
   it('shows exactly the requested number of rows', () => {
-    expect(generationViewportHeight(4)).toBe(864);
-    expect(generationViewportHeight(6)).toBe(1300);
-    expect(generationViewportHeight(8)).toBe(1736);
+    expect(generationViewportHeight(4)).toBe(872);
+    expect(generationViewportHeight(6)).toBe(1308);
+    expect(generationViewportHeight(8)).toBe(1744);
+  });
+
+  it('uses measured card row heights', () => {
+    expect(generationViewportHeight(8, 169.25)).toBe(2090);
   });
 
   it('leaves All uncapped', () => {
