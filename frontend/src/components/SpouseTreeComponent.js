@@ -2421,6 +2421,11 @@ export default function SpouseTreeComponent({
     return () => window.removeEventListener('resize', handleResize);
   }, [measure]);
 
+  const uniformRowHeight = useMemo(
+    () => Math.max(126, ...Object.values(rowHeights)),
+    [rowHeights]
+  );
+
   const activePersonId = resolveHighlightId(hoveredPersonId, selectedPersonId);
 
   // The selected card can disappear when the tree, focus, collapse state or
@@ -2543,7 +2548,7 @@ export default function SpouseTreeComponent({
           className="spouse-generation"
           key={`generation-${depth}`}
           role="presentation"
-          style={{ height: `${rowHeights[depth] || 126}px` }}
+          style={{ height: `${uniformRowHeight}px` }}
         >
           {row.map((unitIndex) => {
             const unit = scene.units[unitIndex];
