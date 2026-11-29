@@ -95,6 +95,27 @@ describe('branch views', () => {
     expect(branchFlags(mixed, families, '10').hasSiblings).toBe(true);
     expect(branchFlags(mixed, families, '2').hasBranch).toBe(false);
   });
+
+  it('keeps every generation when no viewport depth is supplied', () => {
+    const chainPeople = Array.from({ length: 10 }, (_, index) =>
+      person(`g${index}`, {
+        parentId: index ? `g${index - 1}` : null,
+      })
+    );
+    const chainFamilies = Array.from({ length: 9 }, (_, index) => ({
+      id: `cf${index}`,
+      husband: `g${index}`,
+      wife: null,
+      status: 'current',
+      children: [`g${index + 1}`],
+    }));
+
+    const view = viewPeople(chainPeople, chainFamilies, {
+      homePersonId: 'g0',
+    });
+
+    expect(ids(view)).toEqual(chainPeople.map((entry) => entry.id).sort());
+  });
 });
 
 // A wider family: grandparents 1 & 2 have children 3 and 4. 3 marries 5 and

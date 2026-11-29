@@ -6,6 +6,11 @@ import React, {
   useState,
 } from 'react';
 import api from '../api';
+import {
+  generationViewportHeight,
+  generationWindowStart,
+  visibleGenerationCount,
+} from '../generationView';
 import { useI18n } from '../i18n';
 import {
   bloodlinePersonIds,
@@ -127,28 +132,20 @@ export default function PublicTreePage({ token }) {
     return fallbackHomePersonId;
   }, [data, people, fallbackHomePersonId]);
 
-  const effectiveMaxDepth = useMemo(() => {
-    if (generationDepth !== 'auto') {
-      const numeric = Number(generationDepth);
-      return Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
-    }
-    if (zoom >= 1) return 4;
-    if (zoom >= 0.8) return 5;
-    if (zoom >= 0.6) return 6;
-    if (zoom >= 0.4) return 8;
-    return 0;
-  }, [generationDepth, zoom]);
+  // The selector controls how many generation rows are visible at once. It
+  // must not remove generations from the scene; the rest stay reachable by
+  // scrolling the tree viewport.
+  const visibleGenerations = useMemo(
+    () => visibleGenerationCount(generationDepth, zoom),
+    [generationDepth, zoom]
+  );
+  const viewportHeight = generationViewportHeight(visibleGenerations);
 
   const bloodlinePeople = useMemo(() => {
     if (!homePersonId) return people;
-    const ids = bloodlinePersonIds(
-      people,
-      families,
-      homePersonId,
-      effectiveMaxDepth
-    );
+    const ids = bloodlinePersonIds(people, families, homePersonId);
     return people.filter((person) => ids.has(String(person.id)));
-  }, [people, families, homePersonId, effectiveMaxDepth]);
+  }, [people, families, homePersonId]);
 
   const view = useMemo(
     () =>
@@ -156,9 +153,8 @@ export default function PublicTreePage({ token }) {
         focusId,
         homePersonId,
         collapsedPersonIds: collapsedIds,
-        maxDepth: effectiveMaxDepth,
       }),
-    [people, families, focusId, homePersonId, collapsedIds, effectiveMaxDepth]
+    [people, families, focusId, homePersonId, collapsedIds]
   );
 
   const rowByPersonId = useMemo(
@@ -182,10 +178,7 @@ export default function PublicTreePage({ token }) {
   }, [families]);
 
   const branchFlagsById = useMemo(() => {
-    const base = viewPeople(people, families, {
-      homePersonId,
-      maxDepth: effectiveMaxDepth,
-    });
+    const base = viewPeople(people, families, { homePersonId });
     const baseIds = new Set(base.people.map((person) => String(person.id)));
     const flags = new Map();
 
@@ -198,7 +191,7 @@ export default function PublicTreePage({ token }) {
     });
 
     return flags;
-  }, [people, families, homePersonId, effectiveMaxDepth]);
+  }, [people, families, homePersonId]);
 
   const focusedPerson = focusId
     ? people.find((entry) => String(entry.id) === String(focusId)) || null
@@ -243,8 +236,29 @@ export default function PublicTreePage({ token }) {
       const rect = card.getBoundingClientRect();
       const deltaX =
         rect.left + rect.width / 2 - (viewport.left + viewport.width / 2);
+
+      // When the viewport is generation-capped, move to a whole generation
+      // window instead of centring the card halfway between two rows. This
+      // keeps exactly the selected number of full rows visible.
+      let desiredScrollTop = null;
+      if (viewportHeight != null) {
+        const rows = [...scroll.querySelectorAll('.spouse-generation')];
+        const targetRow = card.closest('.spouse-generation');
+        const rowIndex = rows.indexOf(targetRow);
+        if (rowIndex >= 0) {
+          const start = generationWindowStart(
+            rowIndex,
+            rows.length,
+            visibleGenerations
+          );
+          desiredScrollTop = rows[start]?.offsetTop ?? null;
+        }
+      }
+
       const deltaY =
-        rect.top + rect.height / 2 - (viewport.top + viewport.height / 2);
+        desiredScrollTop == null
+          ? rect.top + rect.height / 2 - (viewport.top + viewport.height / 2)
+          : desiredScrollTop - scroll.scrollTop;
 
       if (Math.abs(deltaX) < 2 && Math.abs(deltaY) < 2) {
         stable += 1;
@@ -266,7 +280,14 @@ export default function PublicTreePage({ token }) {
       cancelled = true;
       window.cancelAnimationFrame(frame);
     };
-  }, [centreTargetId, people.length, bloodlineOnly, centreSignal]);
+  }, [
+    centreTargetId,
+    people.length,
+    bloodlineOnly,
+    centreSignal,
+    viewportHeight,
+    visibleGenerations,
+  ]);
 
   const toggleChildren = (person) => {
     const id = person ? String(person.id) : '';
@@ -500,10 +521,8 @@ export default function PublicTreePage({ token }) {
                 cursor: 'grab',
                 zoom,
                 maxHeight:
-                  effectiveMaxDepth > 0
-                    ? `${effectiveMaxDepth * 220}px`
-                    : undefined,
-                overflowY: effectiveMaxDepth > 0 ? 'auto' : undefined,
+                  viewportHeight == null ? undefined : `${viewportHeight}px`,
+                overflowY: viewportHeight == null ? undefined : 'auto',
               }}
             >
               {bloodlineOnly ? (
