@@ -26,9 +26,9 @@ describe('visibleGenerationCount', () => {
 
 describe('generationViewportHeight', () => {
   it('shows exactly the requested number of rows', () => {
-    expect(generationViewportHeight(4)).toBe(840);
-    expect(generationViewportHeight(6)).toBe(1276);
-    expect(generationViewportHeight(8)).toBe(1712);
+    expect(generationViewportHeight(4)).toBe(864);
+    expect(generationViewportHeight(6)).toBe(1300);
+    expect(generationViewportHeight(8)).toBe(1736);
   });
 
   it('leaves All uncapped', () => {
